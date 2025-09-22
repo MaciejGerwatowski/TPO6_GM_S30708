@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Lista zadań</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+            background-color: #f7f7f7;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+
+        ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        li {
+            background-color: #fff;
+            margin-bottom: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        button {
+            background-color: #69746E;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 5px 10px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #555;
+        }
+
+        input[type="text"] {
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #ccc;
+            width: calc(100% - 110px);
+            margin-right: 10px;
+        }
+
+        .task-done {
+            text-decoration: line-through;
+            color: #888;
+        }
+
+        .task-text {
+            flex-grow: 1;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+
+<body>
+<h1>Lista zadań</h1>
+
+<button onclick="loadTasks(true)">Sortuj alfabetycznie</button>
+<ul id="taskList"></ul>
+
+<input type="text" id="desc" placeholder="Opis zadania">
+<button onclick="addTask()">Dodaj</button>
+
+<script>
+    async function loadTasks(sorted = false) {
+        const url = sorted ? '/data/sorted' : '/data';
+        const response = await fetch(url);
+        const tasks = await response.json();
+        const list = document.getElementById('taskList');
+        list.innerHTML = '';
+        tasks.forEach(task => {
+            const li = document.createElement('li');
+
+            const span = document.createElement('span');
+            span.innerText = task.description + (task.done ? " ✔" : "");
+            span.style.cursor = "pointer";
+            span.onclick = async () => {
+                await fetch(`/data/${task.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ...task,
+                        done: !task.done
+                    })
+                });
+                loadTasks(sorted);
+            };
+            li.appendChild(span);
+
+            // usun
+            const delBtn = document.createElement('button');
+            delBtn.innerText = "🗑";
+            delBtn.style.marginLeft = "10px";
+            delBtn.onclick = async () => {
+                await fetch(`/data/${task.id}`, { method: 'DELETE' });
+                loadTasks(sorted);
+            };
+            li.appendChild(delBtn);
+
+            list.appendChild(li);
+        });
+    }
+
+    async function addTask() {
+        const desc = document.getElementById('desc').value;
+        if (!desc.trim()) return;
+        await fetch('/data', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ description: desc, done: false })
+        });
+        document.getElementById('desc').value = '';
+        loadTasks();
+    }
+
+    loadTasks();
+</script>
+</body>
